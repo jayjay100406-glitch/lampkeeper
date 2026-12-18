@@ -1108,15 +1108,15 @@ function updPickups(dt){
  while(TEAM.xp>=TEAM.next){TEAM.xp-=TEAM.next;TEAM.lvl++;TEAM.next=xpNeed(TEAM.lvl);TEAM.pending++}}
 
 /* ================= level up ================= */
-function pool(){const o=[];
+function pool(own){const o=[];
  for(const w of P.wep){if(!w.evo&&w.lvl<MAXL)o.push({t:'w',id:w.id});if(!w.evo&&w.lvl>=MAXL&&P.pas[SK[w.id].evo])o.push({t:'e',id:w.id})}
- if(P.wep.length<WSLOT)for(const id of SKIDS)if(!P.wep.some(w=>w.id===id))o.push({t:'w',id});
+ if(!own&&P.wep.length<WSLOT)for(const id of SKIDS)if(!P.wep.some(w=>w.id===id))o.push({t:'w',id});
  for(const id in P.pas)if(P.pas[id]<PAS[id].max)o.push({t:'p',id});
- if(Object.keys(P.pas).length<PSLOT)for(const id in PAS)if(!(id in P.pas))o.push({t:'p',id});
+ if(!own&&Object.keys(P.pas).length<PSLOT)for(const id in PAS)if(!(id in P.pas))o.push({t:'p',id});
  return o}
 function bias(o){if(o.t==='w'){if(P.wep.some(w=>w.id===o.id))return .8;return SK[o.id].cls===P.cls?.55:0}
  if(o.t==='p'){let s=o.id in P.pas?.45:.1;if(PAIRS[o.id].some(k=>P.wep.some(w=>w.id===k&&!w.evo)))s+=.5;return s}return 0}
-function choose(k){const p=pool(),evs=p.filter(o=>o.t==='e'),rest=p.filter(o=>o.t!=='e');
+function choose(k,own){const p=pool(own),evs=p.filter(o=>o.t==='e'),rest=p.filter(o=>o.t!=='e');
  const sc=rest.map(o=>[bias(o)+Math.random()*1.3,o]).sort((a,b)=>b[0]-a[0]).map(a=>a[1]);
  const out=[...evs,...sc].slice(0,k);
  if(out.length<k)out.push({t:'x',id:'heal',name:'따뜻한 수프',desc:'체력 50 회복',icon:'heart'});
@@ -1148,7 +1148,7 @@ function openLevel(k){if(PS[k]&&PS[k].remote)return netOpenLevelRemote(k);state=
 function pickC(i){if(NET.role==='guest')return netPick(i);if(PS[lvP]&&PS[lvP].remote)return;if(state!=='level'||!choices[i]||!$('chestOk').hidden)return;P=PS[lvP];applyC(choices[i]);if(pickQ.length)return openLevel(pickQ.shift());afterModal()}
 function afterModal(){if(TEAM.pending>0){TEAM.pending--;pickQ=PS.map(p=>p.id).filter(i=>!PS[i].down);if(!pickQ.length)pickQ=[0];return openLevel(pickQ.shift())}if(chestQ>0)return openChest();state='play';show(null);for(const p of PS)p.inv=Math.max(p.inv,.4)}
 function openChest(){state='level';const n=chestQ;chestQ=0;sfx('chest');let html='',i=0;
- for(const pl of PS){if(pl.down)continue;P=pl;for(let q=0;q<n;q++){const o=choose(1)[0];applyC(o);html+=cardHTML(o,i++,true)}}
+ for(const pl of PS){if(pl.down)continue;P=pl;for(let q=0;q<n;q++){const o=choose(1,true)[0];applyC(o);html+=cardHTML(o,i++,true)}}
  const gold=n*8;TEAM.coins+=gold;
  $('lvTitle').textContent='보물상자';$('lvTitle').style.color='';$('lvSub').textContent='골드 +'+gold;$('cards').innerHTML=html;
  $('reroll').hidden=true;$('chestOk').hidden=false;show('levelup');$('chestOk').focus({preventScroll:true})}
