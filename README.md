@@ -6,9 +6,22 @@
 - 각성: 스킬 Lv8 + 짝 장신구 보유
 - 난이도: 노말 → 악몽(노말 클리어 시 해금) → 헬(악몽 클리어 시 해금)
 - 2인 협동(같은 화면): 1P WASD·Q, 2P 방향키·/, 게임패드 2개, 휴대폰은 화면 왼쪽/오른쪽
+- 온라인 협동: 방 코드 5자리로 친구와 각자 기기에서 같이 플레이 (Firebase 익명 로그인 + Realtime Database)
 - 실시간 딜량표(Tab), 결과 화면 딜량표(피해·초당·비율·처치)
 - 등급별 장비 드롭, 정예 우두머리, 성소, 물약 벨트, 영구 강화 상점
 - 빌드 과정 없이 `index.html` 하나로 동작
 
 ## 배포
 GitHub Pages: Settings → Pages → Deploy from a branch, `main`, `/ (root)`.
+
+## 온라인 협동 설정 (Firebase)
+1. Firebase 콘솔에서 프로젝트를 만들고 웹 앱(</>)을 추가한다.
+2. Authentication → 시작하기 → 로그인 방법에서 **익명**을 사용 설정한다.
+3. Realtime Database → 데이터베이스 만들기 (위치는 아무 곳, 잠금 모드로 시작).
+4. Realtime Database → 규칙 탭에 `database.rules.json` 내용을 붙여 넣고 게시한다.
+   (다른 게임과 같은 Firebase 프로젝트를 쓰면 기존 규칙을 지우지 말고 `"lk"` 부분만 `"rules"` 안에 추가)
+5. 프로젝트 설정 → 내 앱의 `firebaseConfig` 값을 `firebase-config.js`에 넣고 커밋한다.
+
+구조: 방을 만든 쪽(호스트)이 게임을 계산하고 약 8번/초 화면 상태를 보낸다. 들어온 쪽은 자기 이동을 바로 반영하고 위치와 버튼 입력을 보낸다. 호스트 탭이 백그라운드로 가면 게임이 멈춘다.
+
+로컬 시험: `python3 -m http.server` 후 같은 브라우저 두 탭에서 `index.html?offline` (Firebase 없이 탭끼리 통신)
