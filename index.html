@@ -176,8 +176,11 @@ svg{display:block}
 .mp{display:flex;justify-content:space-between;font:600 12px var(--sans);margin:6px 0 2px}.mp span{color:var(--dim);font-weight:500}
 #pickInfo .perk{margin:2px 0 10px;color:#d0cbc0;font-size:14px}
 .skl{display:flex;flex-wrap:wrap;gap:6px}
-.skl span{display:flex;align-items:center;gap:5px;font-size:12px;padding:3px 9px 3px 5px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--hair)}
-.skl span.st{border-color:rgba(var(--c),.6);color:rgb(var(--c))}
+.skl button{display:flex;align-items:center;gap:5px;min-height:28px;font:500 12px var(--sans);padding:3px 9px 3px 5px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--hair);color:#e8e2d6;cursor:pointer}
+.skl button:hover{border-color:rgba(var(--c),.45)}
+.skl button.st{border-color:rgb(var(--c));background:rgba(var(--c),.18);color:#fff;font-weight:700}
+.skl button:disabled{opacity:.38;cursor:not-allowed}
+#pickInfo .sth{margin:-4px 0 8px;font-size:13px;color:#d0cbc0}#pickInfo .sth b{font:700 14px var(--sans)}#pickInfo .sth span{color:var(--dim);font-size:12px}
 .skl svg{width:14px;height:14px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .actions .main{flex:1 1 160px}
@@ -697,7 +700,7 @@ let meta={gold:0,up:{},best:0,wins:0,runs:0,mute:false,cls:'sorc',cls2:'barb',co
 const ul=id=>meta.up[id]|0;
 function saveMeta(){try{localStorage.setItem('lampkeeper-v2',JSON.stringify(meta))}catch(e){}}
 function loadMeta(){try{let s=localStorage.getItem('lampkeeper-v2');if(!s){s=localStorage.getItem('lampkeeper-v1');if(s){const o=JSON.parse(s);s=JSON.stringify({gold:o.gold||0,up:o.up||{},best:o.best||0,wins:o.wins||0,runs:o.runs||0,mute:!!o.mute})}}if(s)Object.assign(meta,JSON.parse(s))}catch(e){}fixMeta()}
-function fixMeta(){for(const k of['evos','uniq','up','clr','bestD'])if(!meta[k]||typeof meta[k]!=='object')meta[k]={};if(!(meta.cls in CLS))meta.cls='sorc';if(!(meta.cls2 in CLS))meta.cls2='barb';if(!DIFF[meta.diff]||!unlocked(meta.diff))meta.diff='normal';if(meta.meter==null)meta.meter=innerWidth>700;if(meta.wins&&!meta.clr.normal)meta.clr.normal=1}
+function fixMeta(){for(const k of['evos','uniq','up','clr','bestD','st','st2'])if(!meta[k]||typeof meta[k]!=='object')meta[k]={};if(!(meta.cls in CLS))meta.cls='sorc';if(!(meta.cls2 in CLS))meta.cls2='barb';if(!DIFF[meta.diff]||!unlocked(meta.diff))meta.diff='normal';if(meta.meter==null)meta.meter=innerWidth>700;if(meta.wins&&!meta.clr.normal)meta.clr.normal=1}
 const unlocked=d=>d==='normal'||(d==='nightmare'&&meta.clr.normal)||(d==='hell'&&meta.clr.nightmare);
 let DF=DIFF.normal;
 
@@ -759,17 +762,20 @@ function computeStats(){const p=P.pas,old=P.maxHp||0,g=gearSum();
  const b=P.buf;if(b.war>0)P.might*=1.5;if(b.haste>0){P.speed*=1.4;P.cdr*=.8}if(b.wis>0)P.xpMul*=1.6;if(b.ward>0)P.taken=.5;
  P.shatter=P.wep.some(w=>w.id==='coldarrow'&&w.evo);P.sh=Math.min(P.sh||0,P.shMax);
  P.maxHp=Math.max(30,Math.round(P.maxHp));if(old&&P.maxHp>old)P.hp+=P.maxHp-old;P.hp=Math.min(P.hp,P.maxHp)}
-function mkPlayer(id,cls,x){const p={id,x,y:0,hp:0,maxHp:0,fx:1,fy:0,face:1,inv:0,walk:0,moving:0,wep:[],pas:{},gear:{},buf:{},healT:0,healR:0,slowT:0,cls,rerolls:1+ul('reroll'),revive:ul('revive'),lx:x,ly:0,spin:0,leap:null,sh:0,shMax:0,shT:0,down:0,rev:0,dmg:{},kills:{},got:{},lamp:id?'140,210,255':'255,190,90'};
- P=p;addSkill(CLS[cls].start);computeStats();p.hp=p.maxHp;p.sh=p.shMax;return p}
-function newRun(coop,c2){
+function mkPlayer(id,cls,x,st){const p={id,x,y:0,hp:0,maxHp:0,fx:1,fy:0,face:1,inv:0,walk:0,moving:0,wep:[],pas:{},gear:{},buf:{},healT:0,healR:0,slowT:0,cls,rerolls:1+ul('reroll'),revive:ul('revive'),lx:x,ly:0,spin:0,leap:null,sh:0,shMax:0,shT:0,down:0,rev:0,dmg:{},kills:{},got:{},lamp:id?'140,210,255':'255,190,90'};
+ P=p;addSkill(st&&SK[st]&&SK[st].cls===cls&&canStart(st)?st:CLS[cls].start);computeStats();p.hp=p.maxHp;p.sh=p.shMax;return p}
+function newRun(coop,c2,st2){
  DF=DIFF[meta.diff]||DIFF.normal;
  PR=ARR();LN=ARR();RG=ARR();PL=ARR();ST=ARR();SPK=ARR();TD=ARR();TR=ARR();RZ=ARR();SL=ARR();BM=ARR();
  E=[];EB=[];GM=[];IT=[];PT=[];DN=[];CP=[];HZ=[];SH=[];kills=0;T=0;spawnAcc=0;boss=null;shake=0;hurtT=0;flashT=0;bossKills=0;dawnT=0;chestQ=0;eliteT=25;shT=30;pickQ=[];
  ev=EVENTS.map(e=>({t:e[0],k:e[1]}));G.clear();
  TEAM={xp:0,lvl:1,next:0,pending:0,coins:0,pots:1+ul('belt')};
- PS=[mkPlayer(0,meta.cls,coop?-30:0)];if(coop)PS.push(mkPlayer(1,c2||meta.cls2,30));
+ PS=[mkPlayer(0,meta.cls,coop?-30:0,startOf(meta.cls,0))];if(coop)PS.push(mkPlayer(1,c2||meta.cls2,30,c2?st2:startOf(meta.cls2,1)));
  TEAM.next=xpNeed(1);P=PS[0];CAM.x=0;CAM.y=0}
 function addSkill(id){P.wep.push({id,lvl:1,evo:0,t:.4,a:0});if(P.got[id]==null)P.got[id]=T}
+const DMGK=['dmg','dps','hbd','kd','chd','skd','psn','flat'];
+const canStart=id=>!!SK[id]&&SK[id].eng!=='buff'&&(o=>DMGK.some(k=>o[k]>0))(wp({id,lvl:1,evo:0}));
+function startOf(cls,slot){const m=(slot?meta.st2:meta.st)||{},v=m[cls];return v&&SK[v]&&SK[v].cls===cls&&canStart(v)?v:CLS[cls].start}
 function wp(w){const d=SK[w.id];let o;if(w.evo)o=Object.assign({},d.fx,WE[w.id]);else{const t=WT[w.id];o=Object.assign({},d.fx);const L=Math.min(5,w.lvl);for(const k in t)o[k]=t[k][L-1];
   if(w.lvl>5){const x=w.lvl-5;for(const k of['dmg','hbd','kd','chd','skd','psn','dps','flat'])if(o[k])o[k]*=1+.15*x;for(const k of['cd','rate'])if(o[k])o[k]*=1-.05*x}}
  return o}
@@ -1186,21 +1192,22 @@ function hud(){const a=PS[0];$('xpfill').style.width=Math.min(100,TEAM.xp/TEAM.n
  $('kills').textContent=fmt(kills);$('goldc').textContent=TEAM.coins;if(boss)$('bossfill').style.width=Math.max(0,boss.hp/boss.mhp*100)+'%';if(Object.keys(PS[0].buf).length)renderBuffs()}
 
 function clsGrid(sel,attr){return Object.keys(CLS).map(k=>{const d=CLS[k];return`<button ${attr}="${k}" style="--c:${d.rgb}" aria-pressed="${sel===k}"><span class="ic" style="--c:${d.rgb}">${ico(d.start,d.col)}</span>${d.name}</button>`}).join('')}
-function clsInfo(k,lbl){const d=CLS[k];return`<div class="ci"><b style="color:${d.col}">${lbl}${d.name}</b><p class="perk">${d.perk} · 직업 스킬 피해 +20%</p><div class="skl" style="--c:${d.rgb}">${SKIDS.filter(s=>SK[s].cls===k).map(s=>`<span class="${s===d.start?'st':''}" title="${SK[s].name}">${ico(s,SK[s].col)}${SK[s].name}</span>`).join('')}</div></div>`}
+function clsInfo(k,lbl,slot){const d=CLS[k],cur=startOf(k,slot);return`<div class="ci"><b style="color:${d.col}">${lbl}${d.name}</b><p class="perk">${d.perk} · 직업 스킬 피해 +20%</p><p class="sth">시작 스킬 · <b style="color:${SK[cur].col}">${SK[cur].name}</b> <span>(눌러서 변경)</span></p><div class="skl" style="--c:${d.rgb}">${SKIDS.filter(s=>SK[s].cls===k).map(s=>{const ok=canStart(s);return`<button data-st="${s}" data-slot="${slot|0}" data-cls="${k}" class="${s===cur?'st':''}" aria-pressed="${s===cur}" ${ok?'':'disabled'} title="${ok?SK[s].name+' · '+SK[s].base:'공격 스킬이 아니라서 시작 스킬로는 못 고름'}">${ico(s,SK[s].col)}${SK[s].name}</button>`}).join('')}</div></div>`}
 function buildTitle(){
  const md=meta.net?'net':meta.coop?'coop':'solo';$('modes').innerHTML=[['solo','1인'],['coop','2인 한 화면'],['net','온라인 협동']].map(([k,t])=>`<button data-m="${k}" aria-pressed="${k===md}">${t}</button>`).join('');
  $('diffs').innerHTML=DIFFK.map(k=>{const d=DIFF[k],u=unlocked(k);return`<button data-d="${k}" style="--c:${RGB(d.col)}" aria-pressed="${meta.diff===k}" ${u?'':'disabled'}><b>${d.name}</b><span>${u?(meta.clr[k]?'클리어 · ':'')+d.desc:k==='nightmare'?'노말 클리어 시 해금':'악몽 클리어 시 해금'}</span></button>`}).join('');
  $('classes').innerHTML=clsGrid(meta.cls,'data-c');$('c2wrap').hidden=!meta.coop||!!meta.net;$('classes2').innerHTML=clsGrid(meta.cls2,'data-c2');
- $('pickInfo').innerHTML=clsInfo(meta.cls,meta.coop?'1P · ':'')+(meta.coop?clsInfo(meta.cls2,'2P · '):'');
+ $('pickInfo').innerHTML=clsInfo(meta.cls,meta.coop?'1P · ':'',0)+(meta.coop?clsInfo(meta.cls2,'2P · ',1):'');
  $('pickCount').textContent=`스킬 ${SKIDS.length}종 · 각성 ${SKIDS.filter(k=>meta.evos[k]).length}/${SKIDS.length} 발견`;
  $('tgold').textContent=meta.gold;$('muteBtn').textContent=meta.mute?'소리 꺼짐':'소리 켜짐';$('gfxBtn').textContent='화질 '+({auto:'자동',high:'높음',low:'낮음'})[meta.gfx||'auto'];
  const bd=meta.bestD[meta.diff]|0;$('rec').textContent=meta.runs?`${DIFF[meta.diff].name} 최고 기록 ${mmss(bd)} · 새벽 맞이 ${meta.wins}회 · ${meta.runs}판`:'첫 밤이다. 이번 밤은 쉽지 않다.';
  $('keys').textContent=meta.net?'온라인: 각자 자기 화면에서 WASD · 방향키 · 드래그 · 게임패드로 이동 / Q 물약(같이 씀) / P 일시정지(둘 다 멈춤) / Tab 딜량표 / F 배속(1P만) / 레벨 업 카드는 각자 고른다':meta.coop?'1P: WASD 이동 · Q 물약 / 2P: 방향키 이동 · / 물약 / 게임패드 2개 지원 / 휴대폰은 화면 왼쪽=1P, 오른쪽=2P / Tab 딜량표 · F 배속 · P 일시정지':'WASD · 방향키 · 화면 드래그 · 게임패드로 이동 / 스킬은 자동 / Q 물약 / Tab 딜량표 / F 배속 / P 일시정지 / 레벨 업 카드 1~4';
- if(meta.net)$('pickInfo').innerHTML=clsInfo(meta.cls,NET.role==='guest'?'2P · ':'1P · ');lobbyUI();netSyncLobby()}
+ if(meta.net)$('pickInfo').innerHTML=clsInfo(meta.cls,NET.role==='guest'?'2P · ':'1P · ',0);lobbyUI();netSyncLobby()}
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;meta.coop=b.dataset.m==='coop';meta.net=b.dataset.m==='net';if(!meta.net&&NET.role){netLeave()}saveMeta();buildTitle();menuScene()});
 $('diffs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;meta.diff=b.dataset.d;saveMeta();buildTitle()});
 $('classes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;meta.cls=b.dataset.c;saveMeta();buildTitle();menuScene();$('classes').querySelector(`[data-c="${meta.cls}"]`).focus({preventScroll:true})});
 $('classes2').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;meta.cls2=b.dataset.c2;saveMeta();buildTitle();menuScene();$('classes2').querySelector(`[data-c2="${meta.cls2}"]`).focus({preventScroll:true})});
+$('pickInfo').addEventListener('click',e=>{const b=e.target.closest('button[data-st]');if(!b||b.disabled)return;const key=b.dataset.slot==='1'?'st2':'st';meta[key]=Object.assign({},meta[key]);meta[key][b.dataset.cls]=b.dataset.st;saveMeta();buildTitle();const nb=$('pickInfo').querySelector(`button[data-st="${b.dataset.st}"][data-slot="${b.dataset.slot}"]`);if(nb)nb.focus({preventScroll:true})});
 $('muteBtn').addEventListener('click',()=>{meta.mute=!meta.mute;saveMeta();buildTitle();initAudio()});
 $('gfxBtn').addEventListener('click',()=>{const o=['auto','high','low'];meta.gfx=o[(o.indexOf(meta.gfx||'auto')+1)%3];saveMeta();setQ(meta.gfx==='low'?2:0);buildTitle()});
 function buildShop(){$('sgold').textContent=meta.gold;$('shopList').innerHTML=UPG.map(u=>{const l=ul(u.id),cost=u.cost*(l+1),mx=l>=u.max;return`<div class="up"><b>${u.name}</b><span>${u.desc}</span>${pipsHTML(l,u.max,false,'255,184,77')}<button data-u="${u.id}" ${mx||meta.gold<cost?'disabled':''}>${mx?'최대':cost+' 골드'}</button></div>`}).join('')}
@@ -1220,7 +1227,7 @@ function gearHTML(pl){return'<div class="gear">'+SLOTS.map(s=>{const it=pl.gear[
 function buildHTML(){return PS.map(pl=>(COOP()?`<h2 class="sec" style="font-size:20px;color:${pl.id?'#a8dcff':'#ffd9a0'}">${pl.id+1}P · ${CLS[pl.cls].name}</h2>`:'')+'<h3 class="sec">스킬</h3><div class="build">'+pl.wep.map(w=>{const d=SK[w.id],has=pl.pas[d.evo];return`<div class="brow ${w.evo?'evo':''}"><span class="ic" style="--c:${w.evo?'255,211,107':d.rgb}">${ico(w.id,w.evo?'#ffd36b':d.col)}</span><div><b>${w.evo?d.evoName:d.name}</b><div class="small">${w.evo?'각성 완료':ico(d.evo,has?'#ffd36b':'#9a98ab')+'각성 짝: '+PAS[d.evo].name+(has?' 보유':' 필요')}</div></div>${w.evo?'':pipsHTML(w.lvl,MAXL,false,d.rgb)}</div>`}).join('')+'</div>'
  +(Object.keys(pl.pas).length?'<h3 class="sec">장신구</h3><div class="pasrow">'+Object.keys(pl.pas).map(k=>`<span class="ptag">${ico(k,PCOL)}${PAS[k].name} ${pl.pas[k]}</span>`).join('')+'</div>':'')+'<h3 class="sec">딜량표</h3>'+tableHTML(pl)+'<h3 class="sec">장비</h3>'+gearHTML(pl)).join('')}
 function pause(on){if(NET.role==='guest'){if(on&&state==='play'||!on&&state==='pause')netBtn('pz');return}if(on&&state==='play'){state='pause';$('pinfo').textContent=`${DF.name} · ${mmss(T)} · Lv ${TEAM.lvl} · 처치 ${kills}`;$('pbuild').innerHTML=buildHTML();show('pause');$('resume').focus({preventScroll:true})}else if(!on&&state==='pause'){state='play';show(null)}}
-function startRun(){if(meta.net){if(NET.role!=='host'||!NET.room.guest)return;initAudio();newRun(true,NET.room.gcls||'barb');netStartHost()}else{initAudio();newRun(meta.coop)}renderSlots();renderBelt();renderBuffs();$('loot').innerHTML='';state='play';show(null);hud();renderMeter();$('meterBtn').setAttribute('aria-pressed',meta.meter);renderSpd();banner('밤이 시작된다',DF.name+' · '+PS.map(p=>CLS[p.cls].name).join(' & '))}
+function startRun(){if(meta.net){if(NET.role!=='host'||!NET.room.guest)return;initAudio();newRun(true,NET.room.gcls||'barb',NET.room.gst);netStartHost()}else{initAudio();newRun(meta.coop)}renderSlots();renderBelt();renderBuffs();$('loot').innerHTML='';state='play';show(null);hud();renderMeter();$('meterBtn').setAttribute('aria-pressed',meta.meter);renderSpd();banner('밤이 시작된다',DF.name+' · '+PS.map(p=>CLS[p.cls].name).join(' & '))}
 function endRun(win,quit){if(state==='end'||state==='dying')return;
  const g=Math.round((TEAM.coins+Math.floor(kills/8)+TEAM.lvl*2+bossKills*80+(win?300:0))*Math.max(...PS.map(p=>p.goldMul)));
  meta.gold+=g;meta.runs++;meta.best=Math.max(meta.best,Math.floor(T));meta.bestD[meta.diff]=Math.max(meta.bestD[meta.diff]|0,Math.floor(T));
@@ -1568,7 +1575,7 @@ async function netHost(){if(NET.role)return;try{netMsg('연결 중…');await fb
   NET.role='host';NET.room={guest:null,gcls:null};NET.run=0;NET.gin=null;
   await NET.db.set(RP('h'),{cls:meta.cls,diff:meta.diff,st:'wait',run:0,t:Date.now()});NET.db.onDis(RP());
   NET.offs.push(NET.db.on(RP('guest'),v=>{const had=NET.room.guest;NET.room.guest=v;if(v!==had){NET.seen={pot:0,rr:0,pz:0};NET.gin=null}if(!v&&had)netGuestLeft();lobbyUI()}));
-  NET.offs.push(NET.db.on(RP('g'),v=>{NET.room.gcls=v&&v.cls in CLS?v.cls:null;lobbyUI()}));
+  NET.offs.push(NET.db.on(RP('g'),v=>{NET.room.gcls=v&&v.cls in CLS?v.cls:null;NET.room.gst=v&&typeof v.st==='string'?v.st:null;lobbyUI()}));
   NET.offs.push(NET.db.on(RP('i'),v=>{if(v)netInput(v)}));
   netMsg('');lobbyUI()}catch(e){netMsg('실패: '+netErr(e));NET.role=null;NET.code=null}}
 async function netJoin(){if(NET.role)return;const code=$('codeIn').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(code)){netMsg('방 코드는 5자리');return}
@@ -1577,7 +1584,7 @@ async function netJoin(){if(NET.role)return;const code=$('codeIn').value.trim().
   const ok=await NET.db.tx(RP('guest'),v=>v==null||v===NET.uid?NET.uid:undefined);if(!ok){netMsg('방이 가득 찼다');NET.code=null;return}
   NET.role='guest';NET.room={h};NET.run=h.run||0;NET.db.onDis(RP('i'));NET.db.onDis(RP('g'));NET.db.onDis(RP('guest'));
   NET.cnt={pot:0,rr:0,pz:0};NET.pick=null;
-  await NET.db.set(RP('g'),{cls:meta.cls});await NET.db.set(RP('i'),{x:0,y:0,f:1,m:0,pot:0,rr:0,pz:0});
+  await NET.db.set(RP('g'),{cls:meta.cls,st:startOf(meta.cls,0)});await NET.db.set(RP('i'),{x:0,y:0,f:1,m:0,pot:0,rr:0,pz:0});
   NET.offs.push(NET.db.on(RP('h'),v=>{if(!v){netHostLeft();return}NET.room.h=v;if(v.st==='play'&&v.run!==NET.run&&(state==='menu'||state==='end')){NET.run=v.run;guestStart(v)}lobbyUI()}));
   NET.offs.push(NET.db.on(RP('s'),v=>{if(v&&NET.role==='guest'&&state!=='menu'&&state!=='end'){try{applySnap(JSON.parse(v))}catch(e){console.error(e)}}}));
   netMsg('');lobbyUI()}catch(e){netMsg('실패: '+netErr(e));NET.role=null;NET.code=null}}
@@ -1588,10 +1595,10 @@ function lobbyUI(){const on=!!meta.net,inRoom=!!NET.role,sb=$('startBtn');$('lob
  if(!on){sb.disabled=false;sb.firstChild.textContent='출발 ';return}
  $('lobForm').hidden=inRoom;$('lobRoom').hidden=!inRoom;
  if(inRoom){$('roomCode').textContent=NET.code;
-  if(NET.role==='host')$('lobPeer').textContent=NET.room.guest?`2P 입장 · ${NET.room.gcls?CLS[NET.room.gcls].name:'직업 고르는 중'} · 준비됐으면 출발`:'2P를 기다리는 중 · 친구가 이 방 코드로 들어오면 출발 가능';
+  if(NET.role==='host')$('lobPeer').textContent=NET.room.guest?`2P 입장 · ${NET.room.gcls?CLS[NET.room.gcls].name+(NET.room.gst&&SK[NET.room.gst]?' (시작: '+SK[NET.room.gst].name+')':''):'직업 고르는 중'} · 준비됐으면 출발`:'2P를 기다리는 중 · 친구가 이 방 코드로 들어오면 출발 가능';
   else{const h=NET.room.h;$('lobPeer').textContent=h?`1P(호스트) · ${CLS[h.cls]?CLS[h.cls].name:''} · ${DIFF[h.diff]?DIFF[h.diff].name:''} · 호스트가 출발하면 같이 들어간다`:'연결 중…'}}
  if(NET.role==='guest'){sb.disabled=true;sb.firstChild.textContent='호스트를 기다리는 중 '}else if(NET.role==='host'){sb.disabled=!NET.room.guest;sb.firstChild.textContent='출발 '}else{sb.disabled=true;sb.firstChild.textContent='방을 만들거나 들어가기 '}}
-function netSyncLobby(){if(!NET.db||!NET.code)return;if(NET.role==='host')NET.db.update(RP('h'),{cls:meta.cls,diff:meta.diff,st:'wait'});else if(NET.role==='guest')NET.db.set(RP('g'),{cls:meta.cls})}
+function netSyncLobby(){if(!NET.db||!NET.code)return;if(NET.role==='host')NET.db.update(RP('h'),{cls:meta.cls,diff:meta.diff,st:'wait'});else if(NET.role==='guest')NET.db.set(RP('g'),{cls:meta.cls,st:startOf(meta.cls,0)})}
 
 /* ---- host side ---- */
 function netStartHost(){NET.run++;NET.lq=null;NET.lqn=0;NET.evq=[];NET.kq=[];NET.slow=0;const g=NET.gin;NET.seen={pot:g?g.pot|0:0,rr:g?g.rr|0:0,pz:g?g.pz|0:0};
