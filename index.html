@@ -1531,15 +1531,17 @@ function localDb(){const KEY='lk_localdb';let root={};try{root=JSON.parse(localS
  return{set:async(p,v)=>write(p,v),update:async(p,o)=>{for(const k in o)write(p+'/'+k,o[k])},remove:async p=>write(p,null),get:async p=>getAt(p),
   on:(p,cb)=>{const l={p,cb,prev:undefined};ls.push(l);setTimeout(fire,0);return()=>{const i=ls.indexOf(l);if(i>=0)ls.splice(i,1)}},
   tx:async(p,fn)=>{const r=fn(getAt(p));if(r===undefined)return false;write(p,r);return true},onDis:()=>{}}}
+const withTO=(pr,ms,msg)=>Promise.race([pr,new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms))]);
 async function fbInit(){if(NET.db)return;
  if(OFFLINE){NET.db=localDb();NET.uid='u'+Math.random().toString(36).slice(2,8);return}
  if(!window.LK_FIREBASE){try{await loadScript('firebase-config.js')}catch(e){}}
  const cfg=window.LK_FIREBASE;if(cfg&&cfg.projectId&&!cfg.databaseURL)cfg.databaseURL=`https://${cfg.projectId}-default-rtdb.firebaseio.com`;if(!cfg||!cfg.apiKey||!cfg.databaseURL)throw new Error(/github\.io$/.test(location.hostname)?'firebase-config.js 에 Firebase 설정값이 아직 없다':'온라인 협동은 GitHub Pages 주소에서 열어야 한다 (이 미리보기 창은 외부 연결이 막혀 있다)');
  for(const m of['app','auth','database'])await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}-compat.js`);
  if(!firebase.apps.length)firebase.initializeApp(cfg);
- const cred=await firebase.auth().signInAnonymously();NET.uid=cred.user.uid;NET.db=fbDb(firebase.database())}
+ const cred=await withTO(firebase.auth().signInAnonymously(),15000,'로그인 응답이 없다. Firebase 콘솔에서 익명 로그인이 켜져 있는지 확인해줘');NET.uid=cred.user.uid;NET.db=fbDb(firebase.database())}
 function netErr(e){const m=String(e&&(e.code||e.message)||e);console.error(e);
  if(/load https/.test(m))return'Firebase를 불러오지 못했다. 이 미리보기 창에서는 온라인이 막혀 있으니 GitHub Pages 주소에서 열어줘';
+ if(/DBTIMEOUT/.test(m))return'데이터베이스에 연결되지 않는다. Firebase 콘솔에서 Realtime Database를 만들었는지, 만든 지역이 미국(us-central1)인지 확인해줘';
  if(/unauthorized-domain/.test(m))return'Firebase 콘솔 > Authentication > 설정 > 승인된 도메인에 이 사이트 주소를 추가해야 한다';
  if(/admin-restricted|operation-not-allowed/.test(m))return'Firebase 콘솔에서 익명 로그인을 켜야 한다';
  if(/PERMISSION_DENIED|permission/i.test(m))return'DB 규칙(database.rules.json)을 콘솔에 붙여 넣어야 한다';
@@ -1549,7 +1551,7 @@ function netMsg(t){$('lobMsg').textContent=t}
 function netOff(){for(const f of NET.offs)try{f()}catch(e){}NET.offs=[]}
 async function netHost(){if(NET.role)return;try{netMsg('연결 중…');await fbInit();
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let ok=false;
-  for(let i=0;i<6&&!ok;i++){NET.code=Array.from({length:5},()=>A[Math.random()*A.length|0]).join('');ok=await NET.db.tx(RP('host'),v=>v==null?NET.uid:undefined)}
+  for(let i=0;i<6&&!ok;i++){NET.code=Array.from({length:5},()=>A[Math.random()*A.length|0]).join('');ok=await withTO(NET.db.tx(RP('host'),v=>v==null?NET.uid:undefined),10000,'DBTIMEOUT')}
   if(!ok)throw new Error('방을 만들지 못했다');
   NET.role='host';NET.room={guest:null,gcls:null};NET.run=0;NET.gin=null;
   await NET.db.set(RP('h'),{cls:meta.cls,diff:meta.diff,st:'wait',run:0,t:Date.now()});NET.db.onDis(RP());
@@ -1559,7 +1561,7 @@ async function netHost(){if(NET.role)return;try{netMsg('연결 중…');await fb
   netMsg('');lobbyUI()}catch(e){netMsg('실패: '+netErr(e));NET.role=null;NET.code=null}}
 async function netJoin(){if(NET.role)return;const code=$('codeIn').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(code)){netMsg('방 코드 5자리를 입력해줘');return}
  try{netMsg('들어가는 중…');await fbInit();NET.code=code;
-  const h=await NET.db.get(RP('h'));if(!h){netMsg('그 코드의 방이 없다');NET.code=null;return}
+  const h=await withTO(NET.db.get(RP('h')),10000,'DBTIMEOUT');if(!h){netMsg('그 코드의 방이 없다');NET.code=null;return}
   const ok=await NET.db.tx(RP('guest'),v=>v==null||v===NET.uid?NET.uid:undefined);if(!ok){netMsg('방이 가득 찼다');NET.code=null;return}
   NET.role='guest';NET.room={h};NET.run=h.run||0;NET.db.onDis(RP('i'));NET.db.onDis(RP('g'));NET.db.onDis(RP('guest'));
   NET.cnt={pot:0,rr:0,pz:0};NET.pick=null;
