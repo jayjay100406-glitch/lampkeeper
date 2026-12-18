@@ -184,7 +184,7 @@ svg{display:block}
 <section id="title" class="screen">
   <div class="hero">
     <h1>등불지기</h1>
-    <p class="tag">안개 낀 밤숲, 끝없이 몰려오는 그림자. 직업을 고르고 스킬을 모아 각성시켜 <b style="color:#ffd9a0">새벽까지 10분</b>을 버텨라.</p>
+    <p class="tag">안개 낀 밤숲, 끝없이 몰려오는 그림자. 직업을 고르고 스킬을 모아 각성시키며 <b style="color:#ffd9a0">새벽까지 10분</b>을 버티는 싸움.</p>
     <div class="seg" id="modes" role="group" aria-label="인원"></div>
     <div id="lobby" hidden><div id="lobForm"><button id="mkRoom">방 만들기</button><span class="small">또는</span><input id="codeIn" maxlength="5" placeholder="방 코드" aria-label="방 코드" autocomplete="off"><button id="joinRoom">들어가기</button></div><div id="lobRoom" hidden><div><span class="small">방 코드</span><b id="roomCode"></b><button id="copyCode">복사</button><button id="leaveRoom">나가기</button></div><p id="lobPeer"></p></div><p id="lobMsg" class="small"></p></div>
     <div class="diffs" id="diffs" role="group" aria-label="난이도"></div>
@@ -197,6 +197,7 @@ svg{display:block}
       <button id="shopBtn">상점 · <span id="tgold">0</span></button>
       <button id="codexBtn">도감</button>
       <button id="muteBtn" aria-label="소리 켜기/끄기"></button>
+      <button id="gfxBtn" aria-label="화질"></button>
     </div>
     <p id="rec" class="small"></p>
     <p class="keys" id="keys"></p>
@@ -326,9 +327,9 @@ svg{display:block}
 {
 const $=i=>document.getElementById(i);
 const cv=$('cv'),c=cv.getContext('2d');
-let W=0,H=0,DPR=1;
+let W=0,H=0,DPR=1,QL=0;const QS=[1,.8,.62];
 const dk=document.createElement('canvas'),dkx=dk.getContext('2d');
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);dk.width=Math.ceil(W/2);dk.height=Math.ceil(H/2)}
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1)*QS[QL];W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);dk.width=Math.ceil(W/2);dk.height=Math.ceil(H/2)}
 addEventListener('resize',resize);resize();
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
@@ -686,7 +687,7 @@ const EVENTS=[[70,'swarm'],[130,'ring'],[160,'swarm'],[240,'wolf'],[250,'swarm']
 const RUN=600,WSLOT=6,PSLOT=6;
 
 /* ================= meta ================= */
-let meta={gold:0,up:{},best:0,wins:0,runs:0,mute:false,cls:'sorc',cls2:'barb',coop:false,net:false,diff:'normal',clr:{},bestD:{},evos:{},uniq:{},meter:null};
+let meta={gold:0,up:{},best:0,wins:0,runs:0,mute:false,cls:'sorc',cls2:'barb',coop:false,net:false,gfx:'auto',diff:'normal',clr:{},bestD:{},evos:{},uniq:{},meter:null};
 const ul=id=>meta.up[id]|0;
 function saveMeta(){try{localStorage.setItem('lampkeeper-v2',JSON.stringify(meta))}catch(e){}}
 function loadMeta(){try{let s=localStorage.getItem('lampkeeper-v2');if(!s){s=localStorage.getItem('lampkeeper-v1');if(s){const o=JSON.parse(s);s=JSON.stringify({gold:o.gold||0,up:o.up||{},best:o.best||0,wins:o.wins||0,runs:o.runs||0,mute:!!o.mute})}}if(s)Object.assign(meta,JSON.parse(s))}catch(e){}fixMeta()}
@@ -768,8 +769,8 @@ function wp(w){const d=SK[w.id];let o;if(w.evo)o=Object.assign({},d.fx,WE[w.id])
  return o}
 
 /* ================= combat ================= */
-function num(x,y,v,crit){if(DN.length>55)DN.shift();DN.push({x:x+rnd(-6,6),y,v:Math.round(v),crit,life:.65})}
-function part(x,y,rgb,n,sp,sz,life){for(let i=0;i<n;i++){if(PT.length>700)PT.shift();const a=Math.random()*TAU,s=rnd(.3,1)*sp;PT.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,rgb,sz:sz*rnd(.8,1.3)*1.5,life:life*rnd(.8,1.2)*1.25,max:life*1.25})}}
+function num(x,y,v,crit){if(DN.length>(QL?30:55))DN.shift();DN.push({x:x+rnd(-6,6),y,v:Math.round(v),crit,life:.65})}
+function part(x,y,rgb,n,sp,sz,life){for(let i=0;i<n;i++){const a=Math.random()*TAU,s=rnd(.3,1)*sp;PT.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,rgb,sz:sz*rnd(.8,1.3)*1.5,life:life*rnd(.8,1.2)*1.25,max:life*1.25})}}
 function applyFx(e,o){if(!o)return;if(o.frz&&!e.boss)e.frz=Math.max(e.frz||0,o.frz*P.dur);if(o.slow){e.slowT=1;e.slowF=1-o.slow}if(o.psn){e.pT=3*P.dur;e.pD=Math.max(e.pD||0,o.psn);e.pW=o.w;e.pO=P}if(o.stun&&!e.boss)e.stn=Math.max(e.stn||0,o.stun*P.dur);if(o.vuln){e.vT=.6;e.vA=Math.max(e.vA||0,o.vuln)}}
 function hit(e,dmg,wid,kx,ky,cb){if(e.dead)return;const crit=Math.random()<P.crit+(cb||0);let d=dmg*P.might*(crit?P.cdmg:1);if(SK[wid]&&SK[wid].cls===P.cls)d*=1.2;if(P.shatter&&e.frz>0)d*=1.5;if(e.vT>0)d*=1+e.vA;
  e.hp-=d;e.fl=.08;e.lw=wid;e.lo=P;P.dmg[wid]=(P.dmg[wid]||0)+d;const kb=e.boss?.08:e.elite?.4:1;e.kx+=kx*kb;e.ky+=ky*kb;num(e.x,e.y-e.r,d,crit);sfx('hit');
@@ -784,7 +785,7 @@ if(NET.role==='host'&&NET.kq.length<60)NET.kq.push([Math.round(e.x),Math.round(e
  part(e.x,e.y,e.boss?'255,120,80':e.frz>0?'170,230,255':e.champ?'120,160,255':'170,120,230',e.boss?50:9,e.boss?280:120,e.boss?14:6,.55);
  if(e.type==='bloat')HZ.push({x:e.x,y:e.y,R:72,t:.55,T:.55,dmg:e.dmg*1.8,c:'150,220,80'});
  if(e.mods){if(e.mods.includes('fire'))HZ.push({x:e.x,y:e.y,R:90,t:.7,T:.7,dmg:e.dmg*1.3});if(e.mods.includes('split'))for(let i=0;i<3;i++)spawnEnemy(e.type,e.x+rnd(-30,30),e.y+rnd(-30,30))}
- if(e.boss){boss=null;bossKills++;$('bossbar').hidden=true;banner(EN[e.type].name+' 격파','보물상자를 열어라');shake=14;IT.push({k:'chest',x:e.x,y:e.y,big:1});for(let i=0;i<14;i++)IT.push({k:'coin',x:e.x+rnd(-60,60),y:e.y+rnd(-60,60),v:5});dropGear(e.x,e.y,'rare',Math.random()<.5);dropGear(e.x,e.y,'rare');dropGear(e.x,e.y);if(COOP())dropGear(e.x,e.y,'rare');return}
+ if(e.boss){boss=null;bossKills++;$('bossbar').hidden=true;banner(EN[e.type].name+' 격파','보물상자가 떨어졌다');shake=14;IT.push({k:'chest',x:e.x,y:e.y,big:1});for(let i=0;i<14;i++)IT.push({k:'coin',x:e.x+rnd(-60,60),y:e.y+rnd(-60,60),v:5});dropGear(e.x,e.y,'rare',Math.random()<.5);dropGear(e.x,e.y,'rare');dropGear(e.x,e.y);if(COOP())dropGear(e.x,e.y,'rare');return}
  const L=K.luck||1;
  if(e.elite){if(Math.random()<.65)IT.push({k:'chest',x:e.x,y:e.y});for(let i=0;i<4;i++)IT.push({k:'coin',x:e.x+rnd(-30,30),y:e.y+rnd(-30,30),v:2});dropGear(e.x,e.y);if(Math.random()<.3)dropGear(e.x,e.y);if(Math.random()<.25)IT.push({k:'pot',x:e.x+rnd(-20,20),y:e.y+rnd(-20,20)})}
  else if(Math.random()<(e.champ?.03:.004)*L)dropGear(e.x,e.y);
@@ -1037,7 +1038,7 @@ function chooseType(){const r=Math.random();
  return r<.2?'bat':r<.45?'ghoul':r<.55?'wisp':r<.7?'archer':r<.82?'bloat':'brute'}
 function runEvent(k){
  if(k==='swarm'){banner('박쥐 떼');const a=Math.random()*TAU,cx=Math.cos(a),cy=Math.sin(a),D=Math.max(W,H)/2+120,n=Math.round((44+Math.floor(T/60)*6)*DF.spawn);for(let i=0;i<n;i++){const off=(i-n/2)*22+rnd(-8,8),e=spawnEnemy('bat',CAM.x+cx*D-cy*off+rnd(-30,30),CAM.y+cy*D+cx*off+rnd(-30,30));e.lock=1;e.vx=-cx*230;e.vy=-cy*230;e.life=10}}
- else if(k==='ring'){banner('포위','틈을 찾아 빠져나가라');const n=Math.round((44+Math.floor(T/60)*4)*DF.spawn),R=Math.max(W,H)*.55+60;for(let i=0;i<n;i++){const a=i/n*TAU;spawnEnemy(T>280&&i%3===0?'brute':T>200&&i%4===1?'bloat':'ghoul',CAM.x+Math.cos(a)*R,CAM.y+Math.sin(a)*R)}}
+ else if(k==='ring'){banner('포위','사방에서 조여 온다');const n=Math.round((44+Math.floor(T/60)*4)*DF.spawn),R=Math.max(W,H)*.55+60;for(let i=0;i<n;i++){const a=i/n*TAU;spawnEnemy(T>280&&i%3===0?'brute':T>200&&i%4===1?'bloat':'ghoul',CAM.x+Math.cos(a)*R,CAM.y+Math.sin(a)*R)}}
  else{const[x,y]=edgePos(80);boss=spawnEnemy(k,x,y);$('bossname').textContent=EN[k].name;$('bossbar').hidden=false;banner('강한 기운이 다가온다',EN[k].name);sfx('boss');shake=10}}
 function tgtOf(e){let best=null,bd=1e18;for(const p of PS){if(p.down)continue;const d=(p.x-e.x)**2+(p.y-e.y)**2;if(d<bd){bd=d;best=p}}return best||PS[0]}
 function updEnemies(dt){
@@ -1136,7 +1137,7 @@ function cardHTML(o,i,dis){let name,desc,kind,icon,rgb,cls='',pips='',hint='';co
 let choices=[];
 function drawCards(){$('cards').innerHTML=choices.map((o,i)=>cardHTML(o,i)).join('');$('rr').textContent=P.rerolls;$('reroll').disabled=P.rerolls<=0}
 function openLevel(k){if(PS[k]&&PS[k].remote)return netOpenLevelRemote(k);state='level';lvP=k;P=PS[k];sfx('lvl');part(P.x,P.y,'120,220,255',24,200,8,.6);choices=choose(ul('luck')?4:3);
- $('lvTitle').textContent=COOP()?`${k+1}P 레벨 업`:'레벨 업';$('lvTitle').style.color=COOP()?(k?'#a8dcff':'#ffe2b0'):'';$('lvSub').textContent=`Lv ${TEAM.lvl} · ${CLS[P.cls].name} · 하나를 고르세요`;drawCards();
+ $('lvTitle').textContent=COOP()?`${k+1}P 레벨 업`:'레벨 업';$('lvTitle').style.color=COOP()?(k?'#a8dcff':'#ffe2b0'):'';$('lvSub').textContent=`Lv ${TEAM.lvl} · ${CLS[P.cls].name} · 카드 1장 선택`;drawCards();
  $('reroll').hidden=false;$('chestOk').hidden=true;show('levelup');setTimeout(()=>{const b=$('cards').querySelector('button');if(b)b.focus({preventScroll:true})},0)}
 function pickC(i){if(NET.role==='guest')return netPick(i);if(PS[lvP]&&PS[lvP].remote)return;if(state!=='level'||!choices[i]||!$('chestOk').hidden)return;P=PS[lvP];applyC(choices[i]);if(pickQ.length)return openLevel(pickQ.shift());afterModal()}
 function afterModal(){if(TEAM.pending>0){TEAM.pending--;pickQ=PS.map(p=>p.id).filter(i=>!PS[i].down);if(!pickQ.length)pickQ=[0];return openLevel(pickQ.shift())}if(chestQ>0)return openChest();state='play';show(null);for(const p of PS)p.inv=Math.max(p.inv,.4)}
@@ -1186,7 +1187,7 @@ function buildTitle(){
  $('classes').innerHTML=clsGrid(meta.cls,'data-c');$('c2wrap').hidden=!meta.coop||!!meta.net;$('classes2').innerHTML=clsGrid(meta.cls2,'data-c2');
  $('pickInfo').innerHTML=clsInfo(meta.cls,meta.coop?'1P · ':'')+(meta.coop?clsInfo(meta.cls2,'2P · '):'');
  $('pickCount').textContent=`스킬 ${SKIDS.length}종 · 각성 ${SKIDS.filter(k=>meta.evos[k]).length}/${SKIDS.length} 발견`;
- $('tgold').textContent=meta.gold;$('muteBtn').textContent=meta.mute?'소리 꺼짐':'소리 켜짐';
+ $('tgold').textContent=meta.gold;$('muteBtn').textContent=meta.mute?'소리 꺼짐':'소리 켜짐';$('gfxBtn').textContent='화질 '+({auto:'자동',high:'높음',low:'낮음'})[meta.gfx||'auto'];
  const bd=meta.bestD[meta.diff]|0;$('rec').textContent=meta.runs?`${DIFF[meta.diff].name} 최고 기록 ${mmss(bd)} · 새벽 맞이 ${meta.wins}회 · ${meta.runs}판`:'첫 밤이다. 이번 밤은 쉽지 않다.';
  $('keys').textContent=meta.net?'온라인: 각자 자기 화면에서 WASD · 방향키 · 드래그 · 게임패드로 이동 / Q 물약(같이 씀) / P 일시정지(둘 다 멈춤) / Tab 딜량표 / 레벨 업 카드는 각자 고른다':meta.coop?'1P: WASD 이동 · Q 물약 / 2P: 방향키 이동 · / 물약 / 게임패드 2개 지원 / 휴대폰은 화면 왼쪽=1P, 오른쪽=2P / Tab 딜량표 · P 일시정지':'WASD · 방향키 · 화면 드래그 · 게임패드로 이동 / 스킬은 자동 / Q 물약 / Tab 딜량표 / P 일시정지 / 레벨 업 카드 1~4';
  if(meta.net)$('pickInfo').innerHTML=clsInfo(meta.cls,NET.role==='guest'?'2P · ':'1P · ');lobbyUI();netSyncLobby()}
@@ -1195,6 +1196,7 @@ $('diffs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('classes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;meta.cls=b.dataset.c;saveMeta();buildTitle();menuScene();$('classes').querySelector(`[data-c="${meta.cls}"]`).focus({preventScroll:true})});
 $('classes2').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;meta.cls2=b.dataset.c2;saveMeta();buildTitle();menuScene();$('classes2').querySelector(`[data-c2="${meta.cls2}"]`).focus({preventScroll:true})});
 $('muteBtn').addEventListener('click',()=>{meta.mute=!meta.mute;saveMeta();buildTitle();initAudio()});
+$('gfxBtn').addEventListener('click',()=>{const o=['auto','high','low'];meta.gfx=o[(o.indexOf(meta.gfx||'auto')+1)%3];saveMeta();setQ(meta.gfx==='low'?2:0);buildTitle()});
 function buildShop(){$('sgold').textContent=meta.gold;$('shopList').innerHTML=UPG.map(u=>{const l=ul(u.id),cost=u.cost*(l+1),mx=l>=u.max;return`<div class="up"><b>${u.name}</b><span>${u.desc}</span>${pipsHTML(l,u.max,false,'255,184,77')}<button data-u="${u.id}" ${mx||meta.gold<cost?'disabled':''}>${mx?'최대':cost+' 골드'}</button></div>`}).join('')}
 $('shopList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const u=UPG.find(x=>x.id===b.dataset.u),l=ul(u.id),cost=u.cost*(l+1);if(meta.gold<cost||l>=u.max)return;meta.gold-=cost;meta.up[u.id]=l+1;saveMeta();initAudio();sfx('coin');buildShop()});
 function buildCodex(){const n=SKIDS.filter(k=>meta.evos[k]).length,u=Object.keys(meta.uniq).length;$('cxCount').textContent=`각성 ${n}/${SKIDS.length} · 고유 장비 ${u}/${UNQ.length} · 스킬을 Lv${MAXL}까지 올리고 짝 장신구를 가지면 각성이 나온다`;
@@ -1219,7 +1221,7 @@ function endRun(win,quit){if(state==='end'||state==='dying')return;
  let unlock='';if(win){meta.wins++;if(!meta.clr[meta.diff]){meta.clr[meta.diff]=1;const nx=DIFFK[DIFFK.indexOf(meta.diff)+1];if(nx)unlock=DIFF[nx].name+' 난이도 해금!'}}saveMeta();
  const go=()=>{netEnd(win,quit,g,unlock);state='end';$('again').hidden=false;$('bossbar').hidden=true;$('meter').hidden=true;
   $('endTitle').className=win?'win':'lose';$('endTitle').textContent=win?'새벽이 밝았다':'등불이 꺼졌다';
-  $('endSub').textContent=DF.name+' · '+PS.map(p=>CLS[p.cls].name).join(' & ')+' · '+(win?'긴 밤을 끝까지 버텼다.':quit?'잠시 쉬어 가자.':'다음 밤엔 더 멀리.')+(unlock?' '+unlock:'');
+  $('endSub').textContent=DF.name+' · '+PS.map(p=>CLS[p.cls].name).join(' & ')+' · '+(win?'긴 밤을 끝까지 버텼다.':quit?'이번 밤은 여기까지.':'다음 밤엔 더 멀리.')+(unlock?' '+unlock:'');
   $('endStats').innerHTML=[[mmss(T),'버틴 시간'],['Lv '+TEAM.lvl,'레벨'],[fmt(kills),'처치'],['+'+g,'골드']].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
   $('dmgList').innerHTML=tablesHTML();
   $('endGear').innerHTML=PS.some(p=>Object.keys(p.gear).length)?PS.map(p=>'<h3 class="sec">'+(COOP()?(p.id+1)+'P ':'')+'장비</h3>'+gearHTML(p)).join(''):'';
@@ -1277,6 +1279,7 @@ function update(dt){
  if(T>=RUN&&state==='play'){state='dawn';dawnT=0;for(const e of E)killE(e,false);E=[];EB=[];HZ=[];boss=null;$('bossbar').hidden=true;banner('새벽이 밝았다');sfx('win')}
  if(state==='play'&&(TEAM.pending>0||chestQ>0))afterModal()}
 function updFx(dt){
+ {const cap=QL?(QL>1?260:460):700;if(PT.length>cap)PT.splice(0,PT.length-cap)}
  for(let i=PT.length-1;i>=0;i--){const p=PT[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.92;p.vy*=.92;p.life-=dt;if(p.life<=0)rmAt(PT,i)}
  for(let i=DN.length-1;i>=0;i--){const d=DN[i];d.y-=30*dt;d.life-=dt;if(d.life<=0)DN.splice(i,1)}
  shake=Math.max(0,shake-dt*30);hurtT-=dt;flashT-=dt;if(bT>0){bT-=dt;if(bT<=0)$('banner').classList.remove('on')}}
@@ -1433,17 +1436,21 @@ function render(){
   for(let k=0;k<6;k++){const h=k/5,rw=t.R*(.25+h*.85),yy=t.y+10-h*t.R*1.6;c.lineWidth=2.5-h;c.beginPath();c.ellipse(t.x+Math.sin(t.rot*.5+k)*6,yy,rw,rw*.28,0,t.rot+k,t.rot+k+Math.PI*1.4);c.stroke()}c.globalAlpha=1}
  c.restore();
  // fog
- c.globalAlpha=state==='menu'?.8:.55;const fx=((ox*.8+clk*12)%512+512)%512-512,fy=((oy*.8+clk*5)%512+512)%512-512;for(let x=fx;x<W;x+=512)for(let y=fy;y<H;y+=512)c.drawImage(fog,x,y);c.globalAlpha=1;
  // darkness with a light hole for every player
  const k=Math.min(1,T/RUN),dawn=state==='dawn'||state==='end'&&T>=RUN?1:0,dark=state==='menu'?.86:.9*(1-Math.pow(k,4)*.75)*(1-dawn*.7);
  dkx.setTransform(1,0,0,1,0,0);dkx.globalCompositeOperation='source-over';dkx.clearRect(0,0,dk.width,dk.height);dkx.fillStyle=`rgba(6,6,18,${dark})`;dkx.fillRect(0,0,dk.width,dk.height);dkx.globalCompositeOperation='destination-out';
  for(const pl of PS){const lr=(pl.down?120:220)*Math.sqrt(pl.area||1)/2,px=(pl.x+ox)/2,py=(pl.y-8+oy)/2,g=dkx.createRadialGradient(px,py,lr*.25,px,py,lr*1.7);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.55,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');dkx.fillStyle=g;dkx.fillRect(px-lr*1.8,py-lr*1.8,lr*3.6,lr*3.6)}
+ dkx.globalCompositeOperation='source-over';const dw=dk.width,dh=dk.height;
+ if(k>.6||dawn){dkx.fillStyle=`rgba(255,140,90,${dawn?.14:(k-.6)*.2})`;dkx.fillRect(0,0,dw,dh)}
+ if(state==='play'&&PS.some(p=>p.slowT>0)){dkx.fillStyle='rgba(120,190,255,.06)';dkx.fillRect(0,0,dw,dh)}
+ if(hurtT>0){const g=dkx.createRadialGradient(dw/2,dh/2,Math.min(dw,dh)*.3,dw/2,dh/2,Math.max(dw,dh)*.7);g.addColorStop(0,'rgba(200,0,0,0)');g.addColorStop(1,`rgba(200,0,0,${Math.min(1,hurtT)})`);dkx.fillStyle=g;dkx.fillRect(0,0,dw,dh)}
+ if(flashT>0&&!RM){dkx.fillStyle=`rgba(255,225,160,${flashT*.5})`;dkx.fillRect(0,0,dw,dh)}
+ if(QL<2||state==='menu'){dkx.globalCompositeOperation='destination-over';dkx.globalAlpha=state==='menu'?.8:.55;const fx=((ox*.8+clk*12)%512+512)%512-512,fy=((oy*.8+clk*5)%512+512)%512-512;for(let x=fx;x<W;x+=512)for(let y=fy;y<H;y+=512)dkx.drawImage(fog,x/2,y/2,256,256);dkx.globalAlpha=1;dkx.globalCompositeOperation='source-over'}
  c.drawImage(dk,0,0,W,H);
- if(k>.6||dawn){c.fillStyle=`rgba(255,140,90,${dawn?.14:(k-.6)*.2})`;c.fillRect(0,0,W,H)}
  // glow pass
  c.save();c.globalCompositeOperation='lighter';c.translate(ox,oy);
  if(state!=='end'&&state!=='dying')for(const pl of PS){if(pl.down)continue;dg(pl.lamp,pl.lx,pl.ly,74,.55+Math.sin(clk*9)*.05);dg('255,240,210',pl.lx,pl.ly,14,.9)}
- for(const g of GM)if(vis(g)){const t=g.v<5?0:g.v<20?1:2;dg(GEMC[t],g.x,g.y,10+t*4,.5)}
+ if(QL<2||GM.length<150)for(const g of GM)if(vis(g)){const t=g.v<5?0:g.v<20?1:2;dg(GEMC[t],g.x,g.y,10+t*4,.5)}
  for(const it of IT){if(!vis(it))continue;if(it.k==='chest')dg('255,200,90',it.x,it.y,40,.5+Math.sin(clk*5)*.15);else if(it.k==='pot')dg('255,60,80',it.x,it.y,14,.5);
   else if(it.k==='gear'){const r=it.item.rar,col=r==='unique'?'230,170,90':r==='rare'?'255,225,100':'120,160,255';dg(col,it.x,it.y,r==='magic'?14:22,.6);if(r!=='magic'){c.globalAlpha=r==='unique'?.55:.3;const g=c.createLinearGradient(0,it.y,0,it.y-200);g.addColorStop(0,`rgba(${col},.8)`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.fillRect(it.x-5,it.y-200,10,200)}}}
  for(const s of SH){dg(SHR[s.type].rgb,s.x,s.y-18,34,.6+Math.sin(clk*4)*.15);dg('255,255,255',s.x,s.y-18,6,.9)}
@@ -1488,7 +1495,7 @@ function render(){
  for(const l of LN){const a=l.life/.22,base=l.holy?'255,240,170':l.purple?'180,150,255':'90,200,255';for(const[col,lw]of[[`rgba(${base},${a*.6})`,l.evo?8:5],[`rgba(250,250,255,${a})`,2]]){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(l.p[0],l.p[1]);for(let i=2;i<l.p.length;i+=2){const mx=(l.p[i-2]+l.p[i])/2+rnd(-10,10),my=(l.p[i-1]+l.p[i+1])/2+rnd(-10,10);c.lineTo(mx,my);c.lineTo(l.p[i],l.p[i+1])}c.stroke()}
   for(let i=2;i<l.p.length;i+=2)dg(base,l.p[i],l.p[i+1],22,a*.8)}
  for(const b of EB)if(vis(b)){dg(b.rgb,b.x,b.y,b.r*3,.8);dg('255,255,255',b.x,b.y,b.r*.8,1)}
- for(const p of PT)if(vis(p)){const a=Math.max(0,p.life/p.max);dg(p.rgb,p.x,p.y,p.sz,a);if(p.sz>4)dg('255,255,255',p.x,p.y,p.sz*.3,a*.8)}
+ for(const p of PT)if(vis(p)){const a=Math.max(0,p.life/p.max);dg(p.rgb,p.x,p.y,p.sz,a);if(p.sz>4&&!QL)dg('255,255,255',p.x,p.y,p.sz*.3,a*.8)}
  c.restore();c.globalAlpha=1;
  // labels & numbers
  c.save();c.translate(ox,oy);c.textAlign='center';c.lineJoin='round';
@@ -1503,9 +1510,7 @@ function render(){
  if(state==='play'){const marks=[];if(boss)marks.push([boss.x,boss.y,'#ff5a5a',14]);for(const s of SH)marks.push([s.x,s.y,`rgb(${SHR[s.type].rgb})`,9]);for(const pl of PS)if(pl.down)marks.push([pl.x,pl.y,'#ffe28a',11]);
   for(const[mx,my,col,sz]of marks){const dx=mx-CAM.x,dy=my-CAM.y;if(Math.abs(dx)<W/2-10&&Math.abs(dy)<H/2-10)continue;const a=Math.atan2(dy,dx),m=Math.min((W/2-30)/Math.abs(Math.cos(a)||1e-6),(H/2-50)/Math.abs(Math.sin(a)||1e-6));c.save();c.translate(W/2+Math.cos(a)*m,H/2+Math.sin(a)*m);c.rotate(a);c.fillStyle=col;c.beginPath();c.moveTo(sz,0);c.lineTo(-sz*.6,-sz*.7);c.lineTo(-sz*.6,sz*.7);c.fill();c.restore()}}
  if(state==='play')for(const j of joys){if(!j.on)continue;c.strokeStyle='rgba(255,230,180,.3)';c.lineWidth=2;c.beginPath();c.arc(j.ox,j.oy,50,0,TAU);c.stroke();const dx=j.x-j.ox,dy=j.y-j.oy,d=Math.hypot(dx,dy),m=Math.min(d,50)/(d||1);c.fillStyle='rgba(255,230,180,.4)';c.beginPath();c.arc(j.ox+dx*m,j.oy+dy*m,20,0,TAU);c.fill()}
- if(hurtT>0){const g=c.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'rgba(200,0,0,0)');g.addColorStop(1,`rgba(200,0,0,${hurtT})`);c.fillStyle=g;c.fillRect(0,0,W,H)}
- if(PS.some(p=>p.slowT>0)&&state==='play'){c.fillStyle='rgba(120,190,255,.06)';c.fillRect(0,0,W,H)}
- if(flashT>0&&!RM){c.fillStyle=`rgba(255,225,160,${flashT*.5})`;c.fillRect(0,0,W,H)}}
+}
 
 /* ================= online co-op (Firebase Realtime Database) ================= */
 // The host runs the whole game. The guest sends its own position and button presses, and draws the host's snapshots.
@@ -1535,16 +1540,16 @@ const withTO=(pr,ms,msg)=>Promise.race([pr,new Promise((_,no)=>setTimeout(()=>no
 async function fbInit(){if(NET.db)return;
  if(OFFLINE){NET.db=localDb();NET.uid='u'+Math.random().toString(36).slice(2,8);return}
  if(!window.LK_FIREBASE){try{await loadScript('firebase-config.js?t='+Date.now())}catch(e){}}
- const cfg=window.LK_FIREBASE;if(cfg&&cfg.projectId&&!cfg.databaseURL)cfg.databaseURL=`https://${cfg.projectId}-default-rtdb.firebaseio.com`;if(!cfg||!cfg.apiKey||!cfg.databaseURL)throw new Error(/github\.io$/.test(location.hostname)?'firebase-config.js 에 Firebase 설정값이 아직 없다':'온라인 협동은 GitHub Pages 주소에서 열어야 한다 (이 미리보기 창은 외부 연결이 막혀 있다)');
+ const cfg=window.LK_FIREBASE;if(cfg&&cfg.projectId&&!cfg.databaseURL)cfg.databaseURL=`https://${cfg.projectId}-default-rtdb.firebaseio.com`;if(!cfg||!cfg.apiKey||!cfg.databaseURL)throw new Error(/github\.io$/.test(location.hostname)?'firebase-config.js 에 Firebase 설정값이 아직 없음':'온라인 협동은 GitHub Pages 주소에서만 가능 (이 미리보기 창은 외부 연결이 막혀 있음)');
  for(const m of['app','auth','database'])await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}-compat.js`);
  if(!firebase.apps.length)firebase.initializeApp(cfg);
- const cred=await withTO(firebase.auth().signInAnonymously(),15000,'로그인 응답이 없다. Firebase 콘솔에서 익명 로그인이 켜져 있는지 확인해줘');NET.uid=cred.user.uid;NET.db=fbDb(firebase.database())}
+ const cred=await withTO(firebase.auth().signInAnonymously(),15000,'로그인 응답 없음 · Firebase 콘솔의 익명 로그인 설정 확인 필요');NET.uid=cred.user.uid;NET.db=fbDb(firebase.database())}
 function netErr(e){const m=String(e&&(e.code||e.message)||e);console.error(e);
- if(/load https/.test(m))return'Firebase를 불러오지 못했다. 이 미리보기 창에서는 온라인이 막혀 있으니 GitHub Pages 주소에서 열어줘';
- if(/DBTIMEOUT/.test(m))return'데이터베이스에 연결되지 않는다. Firebase 콘솔에서 Realtime Database를 만들었는지, firebase-config.js 의 databaseURL 이 콘솔 주소와 같은지 확인해줘';
- if(/unauthorized-domain/.test(m))return'Firebase 콘솔 > Authentication > 설정 > 승인된 도메인에 이 사이트 주소를 추가해야 한다';
- if(/admin-restricted|operation-not-allowed/.test(m))return'Firebase 콘솔에서 익명 로그인을 켜야 한다';
- if(/PERMISSION_DENIED|permission/i.test(m))return'DB 규칙(database.rules.json)을 콘솔에 붙여 넣어야 한다';
+ if(/load https/.test(m))return'Firebase를 불러오지 못함 · 이 미리보기 창은 외부 연결이 막혀 있어서 온라인은 GitHub Pages 주소에서만 가능';
+ if(/DBTIMEOUT/.test(m))return'데이터베이스 연결 안 됨 · Realtime Database 생성 여부와 firebase-config.js 의 databaseURL 확인 필요';
+ if(/unauthorized-domain/.test(m))return'승인되지 않은 도메인 · Firebase 콘솔 Authentication 승인된 도메인에 이 사이트 주소 추가 필요';
+ if(/admin-restricted|operation-not-allowed/.test(m))return'익명 로그인 꺼짐 · Firebase 콘솔에서 켜야 접속 가능';
+ if(/PERMISSION_DENIED|permission/i.test(m))return'접근 거부 · Realtime Database 규칙에 database.rules.json 내용이 아직 없음';
  return m}
 const RP=k=>'lk/rooms/'+NET.code+(k?'/'+k:'');
 function netMsg(t){$('lobMsg').textContent=t}
@@ -1559,7 +1564,7 @@ async function netHost(){if(NET.role)return;try{netMsg('연결 중…');await fb
   NET.offs.push(NET.db.on(RP('g'),v=>{NET.room.gcls=v&&v.cls in CLS?v.cls:null;lobbyUI()}));
   NET.offs.push(NET.db.on(RP('i'),v=>{if(v)netInput(v)}));
   netMsg('');lobbyUI()}catch(e){netMsg('실패: '+netErr(e));NET.role=null;NET.code=null}}
-async function netJoin(){if(NET.role)return;const code=$('codeIn').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(code)){netMsg('방 코드 5자리를 입력해줘');return}
+async function netJoin(){if(NET.role)return;const code=$('codeIn').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(code)){netMsg('방 코드는 5자리');return}
  try{netMsg('들어가는 중…');await fbInit();NET.code=code;
   const h=await withTO(NET.db.get(RP('h')),10000,'DBTIMEOUT');if(!h){netMsg('그 코드의 방이 없다');NET.code=null;return}
   const ok=await NET.db.tx(RP('guest'),v=>v==null||v===NET.uid?NET.uid:undefined);if(!ok){netMsg('방이 가득 찼다');NET.code=null;return}
@@ -1576,7 +1581,7 @@ function lobbyUI(){const on=!!meta.net,inRoom=!!NET.role,sb=$('startBtn');$('lob
  if(!on){sb.disabled=false;sb.firstChild.textContent='출발 ';return}
  $('lobForm').hidden=inRoom;$('lobRoom').hidden=!inRoom;
  if(inRoom){$('roomCode').textContent=NET.code;
-  if(NET.role==='host')$('lobPeer').textContent=NET.room.guest?`2P 입장 · ${NET.room.gcls?CLS[NET.room.gcls].name:'직업 고르는 중'} · 준비됐으면 출발`:'2P를 기다리는 중 · 친구에게 방 코드를 알려줘';
+  if(NET.role==='host')$('lobPeer').textContent=NET.room.guest?`2P 입장 · ${NET.room.gcls?CLS[NET.room.gcls].name:'직업 고르는 중'} · 준비됐으면 출발`:'2P를 기다리는 중 · 친구가 이 방 코드로 들어오면 출발 가능';
   else{const h=NET.room.h;$('lobPeer').textContent=h?`1P(호스트) · ${CLS[h.cls]?CLS[h.cls].name:''} · ${DIFF[h.diff]?DIFF[h.diff].name:''} · 호스트가 출발하면 같이 들어간다`:'연결 중…'}}
  if(NET.role==='guest'){sb.disabled=true;sb.firstChild.textContent='호스트를 기다리는 중 '}else if(NET.role==='host'){sb.disabled=!NET.room.guest;sb.firstChild.textContent='출발 '}else{sb.disabled=true;sb.firstChild.textContent='방을 만들거나 들어가기 '}}
 function netSyncLobby(){if(!NET.db||!NET.code)return;if(NET.role==='host')NET.db.update(RP('h'),{cls:meta.cls,diff:meta.diff,st:'wait'});else if(NET.role==='guest')NET.db.set(RP('g'),{cls:meta.cls})}
@@ -1685,7 +1690,7 @@ function applySnap(s){if(s.run!==NET.run||state==='end'||state==='menu')return;c
  if(s.st==='end'&&s.en&&!NET.ended){NET.ended=1;guestEnd(s);return}
  if(s.st==='pause'){if(state!=='pause'){state='pause';$('pinfo').textContent=`${DF.name} · ${mmss(T)} · Lv ${TEAM.lvl} · 처치 ${kills} · 둘 다 멈춤`;$('pbuild').innerHTML=buildHTML();show('pause')}return}
  if(s.st==='level'){if(s.lq&&s.lp===1){if(s.lq.n!==NET.lqSeen||state!=='level'||lvP!==1){NET.lqSeen=s.lq.n;P=PS[1];P.rerolls=s.lq.rr;choices=s.lq.ch;state='level';lvP=1;sfx('lvl');part(me.x,me.y,'120,220,255',24,200,8,.6);
-    $('lvTitle').textContent='2P 레벨 업';$('lvTitle').style.color='#a8dcff';$('lvSub').textContent=`Lv ${TEAM.lvl} · ${CLS[P.cls].name} · 하나를 고르세요`;drawCards();$('reroll').hidden=false;$('chestOk').hidden=true;show('levelup');
+    $('lvTitle').textContent='2P 레벨 업';$('lvTitle').style.color='#a8dcff';$('lvSub').textContent=`Lv ${TEAM.lvl} · ${CLS[P.cls].name} · 카드 1장 선택`;drawCards();$('reroll').hidden=false;$('chestOk').hidden=true;show('levelup');
     setTimeout(()=>{const b=$('cards').querySelector('button');if(b)b.focus({preventScroll:true})},0)}}
   else{const ttl=s.ch?'보물상자':'1P 레벨 업';if(state!=='level'||lvP!==0||$('lvTitle').textContent!==ttl){state='level';lvP=0;$('lvTitle').textContent=ttl;$('lvTitle').style.color=s.ch?'':'#ffe2b0';$('lvSub').textContent=s.ch?'1P가 상자를 여는 중…':'1P가 카드를 고르는 중…';$('cards').innerHTML='';$('reroll').hidden=true;$('chestOk').hidden=true;show('levelup')}}
   return}
@@ -1731,8 +1736,16 @@ $('copyCode').addEventListener('click',()=>{try{navigator.clipboard.writeText(NE
 addEventListener('pagehide',()=>{if(NET.role)netLeave()});
 
 /* ================= loop ================= */
+// automatic quality: when frames stay slow, draw at a lower resolution with fewer particles; come back up when it is smooth again
+let ftE=16,slowAcc=0,fastAcc=0,qDownAt=-99;
+function setQ(q){q=Math.max(0,Math.min(2,q));if(q===QL)return;QL=q;resize()}
+function autoQ(raw,dt){const m=meta.gfx||'auto';if(m!=='auto'){setQ(m==='low'?2:0);return}
+ if(state!=='play'||raw>250)return;ftE+=(raw-ftE)*.06;
+ if(ftE>24){slowAcc+=dt;fastAcc=0;if(slowAcc>1.5&&QL<2){setQ(QL+1);qDownAt=clk;slowAcc=0;ftE=17}}
+ else if(ftE<18.5){fastAcc+=dt;slowAcc=0;if(fastAcc>12&&QL>0&&clk-qDownAt>45){setQ(QL-1);fastAcc=0}}
+ else{slowAcc=0;fastAcc=0}}
 let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;clk+=dt;
+function frame(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;autoQ(raw,dt);clk+=dt;
  try{
  const gu=NET.role==='guest';
  if(state==='play'){if(gu)guestUpdate(dt);else update(dt)}else if(state==='menu')menuUpdate(dt);else if(state==='dawn'){if(!gu){dawnT+=dt;if(dawnT>2.4)endRun(true)}}else if(state==='level'){for(let i=0;i<PS.length;i++)padInput(i)}
