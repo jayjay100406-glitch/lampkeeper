@@ -1534,7 +1534,7 @@ function localDb(){const KEY='lk_localdb';let root={};try{root=JSON.parse(localS
 async function fbInit(){if(NET.db)return;
  if(OFFLINE){NET.db=localDb();NET.uid='u'+Math.random().toString(36).slice(2,8);return}
  if(!window.LK_FIREBASE){try{await loadScript('firebase-config.js')}catch(e){}}
- const cfg=window.LK_FIREBASE;if(!cfg||!cfg.apiKey||!cfg.databaseURL)throw new Error(/github\.io$/.test(location.hostname)?'firebase-config.js 에 Firebase 설정값이 아직 없다':'온라인 협동은 GitHub Pages 주소에서 열어야 한다 (이 미리보기 창은 외부 연결이 막혀 있다)');
+ const cfg=window.LK_FIREBASE;if(cfg&&cfg.projectId&&!cfg.databaseURL)cfg.databaseURL=`https://${cfg.projectId}-default-rtdb.firebaseio.com`;if(!cfg||!cfg.apiKey||!cfg.databaseURL)throw new Error(/github\.io$/.test(location.hostname)?'firebase-config.js 에 Firebase 설정값이 아직 없다':'온라인 협동은 GitHub Pages 주소에서 열어야 한다 (이 미리보기 창은 외부 연결이 막혀 있다)');
  for(const m of['app','auth','database'])await loadScript(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}-compat.js`);
  if(!firebase.apps.length)firebase.initializeApp(cfg);
  const cred=await firebase.auth().signInAnonymously();NET.uid=cred.user.uid;NET.db=fbDb(firebase.database())}
