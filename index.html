@@ -1541,7 +1541,7 @@ async function fbInit(){if(NET.db)return;
  const cred=await withTO(firebase.auth().signInAnonymously(),15000,'로그인 응답이 없다. Firebase 콘솔에서 익명 로그인이 켜져 있는지 확인해줘');NET.uid=cred.user.uid;NET.db=fbDb(firebase.database())}
 function netErr(e){const m=String(e&&(e.code||e.message)||e);console.error(e);
  if(/load https/.test(m))return'Firebase를 불러오지 못했다. 이 미리보기 창에서는 온라인이 막혀 있으니 GitHub Pages 주소에서 열어줘';
- if(/DBTIMEOUT/.test(m))return'데이터베이스에 연결되지 않는다. Firebase 콘솔에서 Realtime Database를 만들었는지, 만든 지역이 미국(us-central1)인지 확인해줘';
+ if(/DBTIMEOUT/.test(m))return'데이터베이스에 연결되지 않는다. Firebase 콘솔에서 Realtime Database를 만들었는지, firebase-config.js 의 databaseURL 이 콘솔 주소와 같은지 확인해줘';
  if(/unauthorized-domain/.test(m))return'Firebase 콘솔 > Authentication > 설정 > 승인된 도메인에 이 사이트 주소를 추가해야 한다';
  if(/admin-restricted|operation-not-allowed/.test(m))return'Firebase 콘솔에서 익명 로그인을 켜야 한다';
  if(/PERMISSION_DENIED|permission/i.test(m))return'DB 규칙(database.rules.json)을 콘솔에 붙여 넣어야 한다';
